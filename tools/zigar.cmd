@@ -1,0 +1,1 @@
+@"%~dp0..\.venv\Lib\site-packages\ziglang\zig.exe" ar %*

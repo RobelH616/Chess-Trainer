@@ -1,0 +1,63 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  engine:
+    name: engine (${{ matrix.config }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        config: [release, sanitize]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: |
+          if [ "${{ matrix.config }}" = "sanitize" ]; then
+            cmake -S engine -B build -DCMAKE_BUILD_TYPE=Debug -DCOACH_SANITIZE=ON -DCOACH_NATIVE=OFF
+          else
+            cmake -S engine -B build -DCMAKE_BUILD_TYPE=Release -DCOACH_NATIVE=OFF
+          fi
+      - name: Build
+        run: cmake --build build -j
+      - name: Unit tests (incl. shallow perft)
+        run: ./build/coach_tests
+      - name: Full perft suite
+        if: matrix.config == 'release'
+        run: ./build/perft suite
+      - name: Win At Chess tactics (regression floor)
+        if: matrix.config == 'release'
+        run: |
+          ./build/epd engine/tests/data/wac.epd 300 | tee wac.txt | tail -1
+          solved=$(tail -1 wac.txt | awk '{print $2}')
+          test "$solved" -ge 240
+      - name: Self-play stress test
+        if: matrix.config == 'release'
+        run: python3 tools/selfplay.py build/coach_uci --games 6 --movetime 20
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r server/requirements.txt
+      - name: Build engine and Python module
+        run: |
+          cmake -S engine -B build -DCMAKE_BUILD_TYPE=Release -DCOACH_NATIVE=OFF -DCOACH_TESTS=OFF \
+                -DCOACH_PYTHON=ON -DPython_EXECUTABLE=$(which python)
+          cmake --build build -j
+      - name: pytest
+        env:
+          COACH_ENGINE: ${{ github.workspace }}/build/coach_uci
+        run: cd server && python -m pytest -q
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd web && npm ci && npm run build

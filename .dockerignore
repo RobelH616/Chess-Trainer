@@ -1,0 +1,8 @@
+.venv
+**/build
+**/node_modules
+web/dist
+data
+**/__pycache__
+**/*.pyd
+**/*.so

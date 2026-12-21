@@ -129,7 +129,7 @@ Debug builds with `-DCOACH_SANITIZE=ON` run under AddressSanitizer + UBSan (in C
 
 ## Licences
 
-No licence chosen yet for the project's own code. Dependencies were chosen to avoid GPL, so a permissive licence (e.g. MIT) stays open: cm-chessboard (MIT), chess.js
+The project's own code is MIT-licensed (see [LICENSE](LICENSE)). Dependencies were chosen to avoid GPL: cm-chessboard (MIT), chess.js
 (BSD-2), uPlot (MIT), nanobind (BSD-3), Catch2 (BSL-1.0), py-fsrs (MIT), FastAPI (MIT);
 python-chess and chessground (GPL-3) are deliberately not used. Piece images: the
 "staunty" set shipped with cm-chessboard, licensed CC BY-NC-SA 4.0 (non-commercial; swap to
